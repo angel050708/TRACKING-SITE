@@ -77,13 +77,14 @@ export function RoadStrip({
   };
 
   return (
-    <div className={className}>
+    <div className={cn("@container", className)}>
       <div
         role="img"
         aria-label={label}
         {...control}
         className={cn(
-          "relative h-8 rounded-[3px] bg-concrete-deep",
+          "relative rounded-[3px] bg-concrete-deep",
+          onSeek ? "h-11" : "h-8",
           onSeek && "cursor-ew-resize touch-none select-none",
         )}
       >
@@ -125,7 +126,7 @@ export function RoadStrip({
               className={cn(
                 "absolute",
                 hour === 24 ? "-translate-x-full" : hour > 0 && "-translate-x-1/2",
-                hour % 6 !== 0 && "max-sm:hidden",
+                hour % 6 !== 0 && "hidden @lg:inline",
               )}
               style={{ left: `${(hour / 24) * 100}%` }}
             >

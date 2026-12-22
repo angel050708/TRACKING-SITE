@@ -7,7 +7,11 @@ const globalForDb = globalThis as unknown as { db?: PrismaClient };
 
 export function getDb(): PrismaClient {
   globalForDb.db ??= new PrismaClient({
-    adapter: new PrismaPg({ connectionString: getEnv().DATABASE_URL }),
+    adapter: new PrismaPg({
+      connectionString: getEnv().DATABASE_URL,
+      // The adapter writes dates as UTC without an offset, so the session must read them as UTC.
+      options: "-c TimeZone=UTC",
+    }),
   });
   return globalForDb.db;
 }

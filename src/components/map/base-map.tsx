@@ -11,6 +11,12 @@ const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 const WORKER_URL = new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href;
 const TEGUCIGALPA: LngLat = [-87.192, 14.085];
 
+const SPANISH = {
+  "NavigationControl.ZoomIn": "Acercar",
+  "NavigationControl.ZoomOut": "Alejar",
+  "AttributionControl.ToggleAttribution": "Mostrar los créditos del mapa",
+};
+
 const MapContext = createContext<MapLibreMap | null>(null);
 
 /** The map, for components rendered inside `BaseMap`. Its style is already loaded. */
@@ -48,12 +54,13 @@ export function BaseMap({ label, children, className }: BaseMapProps) {
         center: TEGUCIGALPA,
         zoom: 12,
         attributionControl: false,
+        locale: SPANISH,
         dragRotate: false,
         pitchWithRotate: false,
       });
       created.touchZoomRotate.disableRotation();
-      created.addControl(new NavigationControl({ showCompass: false }), "top-right");
       created.addControl(new AttributionControl({ compact: true }), "bottom-right");
+      created.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
       created.getCanvas().setAttribute("aria-label", label);
       created.once("load", () => {
         if (!cancelled) setMap(created!);

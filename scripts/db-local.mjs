@@ -33,7 +33,8 @@ function start() {
   }
   if (!isRunning()) {
     // stdio ignored: on Windows the server inherits the pipes and would keep this script open.
-    const options = `-p ${PORT} -c listen_addresses=127.0.0.1`;
+    // Small shared memory: on Windows a large block often cannot be mapped again by new connections (error 487).
+    const options = `-p ${PORT} -c listen_addresses=127.0.0.1 -c shared_buffers=32MB`;
     const log = path.join(dataRoot, "pg.log");
     execFileSync(bin("pg_ctl"), ["start", "-w", "-D", cluster, "-l", log, "-o", options], {
       stdio: "ignore",

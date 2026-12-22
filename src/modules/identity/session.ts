@@ -34,6 +34,12 @@ export async function destroySession(): Promise<void> {
   jar.delete({ name: cookieName(), path: "/", secure: isSecure() });
 }
 
+/** Stored hash of the session making this request, to keep it while ending the others. */
+export async function getSessionTokenHash(): Promise<string | null> {
+  const token = (await cookies()).get(cookieName())?.value;
+  return token ? hashToken(token) : null;
+}
+
 /** The signed-in user, or null. One query per request, however many components ask. */
 export const getActor = cache(async (): Promise<Actor | null> => {
   const token = (await cookies()).get(cookieName())?.value;

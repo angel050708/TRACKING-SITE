@@ -252,6 +252,8 @@ model Alert {
   /// SPEEDING: highest speed of the episode. LOW_BATTERY: percentage.
   value            Float?    @db.Real
   occurredAt       DateTime  @map("occurred_at") @db.Timestamptz()
+  /// When it was recorded: later than occurredAt for lost signals and for positions that arrive late.
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz()
   /// SPEEDING and OFFLINE: when the episode ended.
   endedAt          DateTime? @map("ended_at") @db.Timestamptz()
   acknowledgedAt   DateTime? @map("acknowledged_at") @db.Timestamptz()

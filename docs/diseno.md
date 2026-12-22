@@ -41,7 +41,7 @@ Fuera de esta versión: varias empresas en una misma instalación, enlaces públ
 - **Viaje**: empieza al ponerse en marcha. Termina tras 3 minutos detenido (su fin es el momento en que se detuvo) o tras 10 minutos sin datos.
 - **Sin señal**: más de 5 minutos sin recibir nada. Se calcula al leer; una tarea cada 30 segundos genera la alerta.
 - **Exceso de velocidad**: se abre al superar el límite del vehículo por más de 5 km/h y se cierra al volver al límite. Una alerta por episodio.
-- **Geocerca**: la primera posición conocida solo anota si está dentro o fuera; no alerta.
+- **Geocerca**: la primera posición conocida solo anota si está dentro o fuera; no alerta. Mientras el vehículo sigue detenido no se evalúan cruces, para que el temblor del GPS en el borde no genere avisos.
 - **Batería baja**: una alerta al bajar de 15 %; se rearma al superar 25 %.
 - **Posiciones repetidas** (mismo vehículo y hora) se ignoran. Las **atrasadas** se guardan en el recorrido pero no cambian el estado en vivo.
 - Se descartan posiciones con más de 5 minutos en el futuro, de más de 7 días o con precisión peor que 200 m.

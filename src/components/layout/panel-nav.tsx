@@ -71,15 +71,22 @@ function NavLink({ item, onNavigate }: { item: Item; onNavigate?: () => void }) 
   );
 }
 
-function Account({ actor }: { actor: Actor }) {
+function Account({ actor, onNavigate }: { actor: Actor; onNavigate?: () => void }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <p className="px-1 text-center text-[0.8125rem] leading-tight">
         <span className="block truncate font-semibold" title={actor.email}>
           {actor.name}
         </span>
         <span className="text-white/75">{ROLE_LABELS[actor.role]}</span>
       </p>
+      <Link
+        href="/usuarios/mi-clave"
+        onClick={onNavigate}
+        className="flex min-h-10 items-center justify-center rounded-md px-1 text-center text-[0.8125rem] leading-tight font-medium text-white/80 hover:bg-asphalt-soft hover:text-white focus-visible:outline-paint"
+      >
+        Cambiar contraseña
+      </Link>
       <form action={signOut}>
         <button className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md text-[0.8125rem] font-medium text-white/80 hover:bg-asphalt-soft hover:text-white focus-visible:outline-paint">
           <LogOut className="size-4" aria-hidden />
@@ -131,7 +138,7 @@ export function PanelNav({ actor }: { actor: Actor }) {
             <NavLink key={item.href} item={item} onNavigate={() => setMoreOpen(false)} />
           ))}
           <div className="border-t border-white/20 pt-3">
-            <Account actor={actor} />
+            <Account actor={actor} onNavigate={() => setMoreOpen(false)} />
           </div>
         </div>
       </Dialog>
