@@ -1,70 +1,125 @@
 # Tracking Site
 
-Panel web para rastrear una flota: mapa en vivo, recorridos por día, geocercas, alertas y reportes. El GPS puede ser el teléfono del conductor (sin instalar nada) o un equipo físico que envíe por HTTP.
+Tracking Site es una página web para saber dónde están los vehículos de una empresa, por dónde anduvieron y si pasó algo fuera de lo normal. La persona que coordina la flota la abre en su computadora y ve todo en un mapa que se actualiza solo.
 
-## Probarlo en tu máquina
+Para enviar la ubicación no hace falta comprar equipo. El teléfono del conductor puede servir como GPS. También se puede conectar un aparato GPS que envíe datos por internet.
 
-Necesitas Node 22.12 o superior, pnpm y PostgreSQL 18 instalado. El proyecto crea su propia base en `.data/`, en el puerto 5544; no toca otras bases que tengas.
+![Mapa en vivo con la lista de vehículos](docs/capturas/en-vivo.jpg)
+
+## Qué puedes hacer
+
+### Ver la flota en vivo
+
+El mapa muestra cada vehículo con su placa. Una flecha verde significa que va en marcha, un cuadro amarillo que está detenido y un círculo vacío que se perdió la señal. Puedes buscar por placa, nombre o conductor, y seguir a un vehículo mientras se mueve.
+
+### Repasar el recorrido de un día
+
+Eliges un vehículo y una fecha, y la página dibuja por dónde pasó. La franja de abajo representa el día completo. Las partes oscuras son los ratos en que iba manejando y las marcas rojas son alertas. Puedes reproducir el viaje como si fuera un video. Si el vehículo pasó el límite de velocidad, ese tramo se pinta de rojo.
+
+![Recorrido de un camión durante el día](docs/capturas/recorridos.jpg)
+
+### Marcar zonas en el mapa
+
+Una geocerca es una zona que tú dibujas, por ejemplo el plantel o el aeropuerto. La página avisa cuando un vehículo entra o sale de ella. Puede aplicar a toda la flota o solo a los vehículos que elijas.
+
+![Zonas dibujadas en el mapa](docs/capturas/geocercas.jpg)
+
+### Recibir alertas
+
+Además de las zonas, hay avisos por exceso de velocidad, pérdida de señal y batería baja. Cada alerta se marca como atendida y queda guardado quién la atendió.
+
+### Sacar reportes
+
+Muestran la distancia, el tiempo en marcha, la velocidad máxima y las alertas de cada vehículo en las fechas que elijas. Se descargan en un archivo que abre en Excel.
+
+![Reporte de un día de toda la flota](docs/capturas/reportes.jpg)
+
+## Quién puede entrar
+
+Hay dos tipos de cuenta. El administrador puede hacer todo, incluso agregar vehículos, vincular teléfonos y crear usuarios. El operador puede ver la flota, atender alertas y dibujar zonas.
+
+## Cómo funciona por dentro
+
+1. El teléfono o el GPS envía su ubicación cada pocos segundos.
+2. El servidor revisa que el dispositivo tenga permiso y guarda la posición en la base de datos.
+3. Un motor de reglas decide si empezó o terminó un viaje, si cruzó una zona o si va muy rápido.
+4. El resultado llega al instante a las pantallas abiertas, sin recargar la página.
+
+Si el teléfono se queda sin internet, guarda los puntos y los envía cuando vuelve la conexión.
+
+Está hecho con Next.js, React y TypeScript. Los datos se guardan en PostgreSQL y el mapa usa MapLibre con datos de OpenStreetMap.
+
+## Probarlo en tu computadora
+
+Los comandos son para PowerShell en Windows. Necesitas [Node.js](https://nodejs.org) 22.12 o más nuevo, [pnpm](https://pnpm.io) y [PostgreSQL](https://www.postgresql.org) 18.
+
+**1. Descarga el proyecto y entra a la carpeta.**
+
+```powershell
+git clone -b v2 https://github.com/angel050708/TRACKING-SITE.git
+cd TRACKING-SITE
+```
+
+**2. Crea el archivo de configuración.** Es una copia del ejemplo que ya viene incluido.
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
+**3. Instala las piezas que usa el proyecto.**
+
 ```powershell
 pnpm install
 ```
+
+**4. Enciende la base de datos.** El proyecto crea la suya propia y no toca otras que tengas.
 
 ```powershell
 pnpm db:start
 ```
 
-```powershell
-pnpm db:migrate
-```
+**5. Prepara las tablas y carga datos de prueba.** Los vehículos y conductores son inventados.
 
 ```powershell
+pnpm db:migrate
 pnpm db:seed
 ```
+
+**6. Enciende la página.**
 
 ```powershell
 pnpm dev
 ```
 
-Abre <http://localhost:3320>. Las cuentas de prueba están en `.env` (`SEED_ADMIN_*` y `SEED_OPERATOR_*`).
+Abre <http://localhost:3320> en el navegador. Los correos y contraseñas de prueba están en el archivo [.env.example](.env.example).
 
-Para ver los vehículos moverse, deja corriendo en otra terminal:
+**7. Pon los vehículos a moverse.** Abre otra ventana de PowerShell en la misma carpeta y deja esto corriendo.
 
 ```powershell
 pnpm sim
 ```
 
-Al terminar, `pnpm db:stop` apaga la base.
+Sin este paso los vehículos aparecen sin señal después de 5 minutos, porque nadie está enviando ubicaciones.
+
+Cuando termines, apaga la base de datos con `pnpm db:stop`.
 
 ## Usar un teléfono como GPS
 
-1. En **Flota**, abre un vehículo y elige **Vincular teléfono**.
-2. Escanea el código QR con el teléfono del conductor y toca **Iniciar**.
+1. Entra como administrador, abre **Flota** y toca el estado del dispositivo del vehículo.
+2. Elige **Vincular teléfono**. Aparece un código QR que dura 15 minutos.
+3. Escanéalo con el teléfono del conductor y toca **Vincular teléfono**.
+4. Toca **Iniciar recorrido** y acepta el permiso de ubicación.
 
-La página debe quedar abierta y con la pantalla encendida. El navegador solo entrega la ubicación por HTTPS (o en `localhost`), así que para usar teléfonos reales el sitio debe estar publicado con certificado.
+La página debe quedar abierta con la pantalla encendida. Los navegadores solo comparten la ubicación en sitios seguros, así que para usar teléfonos reales hay que publicar la página con HTTPS.
 
-## Conectar un GPS físico
+## Antes de publicarlo
 
-En el vehículo elige **Generar token para GPS** y envía las posiciones a `POST /api/v1/positions`. El formato está en [docs/plan.md](docs/plan.md#api-para-dispositivos).
+Cambia las contraseñas de prueba, porque están a la vista en este repositorio. Pon la dirección real del sitio en `APP_URL` y la base de datos en `DATABASE_URL`. No cargues los datos de prueba en el servidor real.
 
-## Publicar
+Todavía falta un comando para crear el primer administrador en un servidor nuevo. Por ahora las cuentas iniciales solo salen de los datos de prueba.
 
-Un servidor con Node y PostgreSQL 18, detrás de un proxy con HTTPS. Variables: `DATABASE_URL`, `APP_URL` (con `https://`), `RETENTION_DAYS` y `TRUST_PROXY=1` si el proxy escribe `X-Forwarded-For`. Después: `pnpm install`, `pnpm db:migrate`, `pnpm build`, `pnpm start`. El proxy no debe guardar en búfer `/api/live`, que es la conexión en vivo.
+Para encenderlo en un servidor se usa `pnpm build` y después `pnpm start`.
 
-## Comandos
+## Para quien quiera ver más
 
-| Comando                 | Qué hace                                               |
-| ----------------------- | ------------------------------------------------------ |
-| `pnpm check`            | Formato, lint, tipos y pruebas unitarias               |
-| `pnpm test:integration` | Pruebas con PostgreSQL real (requiere `pnpm db:start`) |
-| `pnpm sim`              | Simula la flota enviando por la API                    |
-
-## Documentos
-
-- [docs/diseno.md](docs/diseno.md): qué hace, reglas, decisiones y dirección visual.
-- [docs/plan.md](docs/plan.md): cómo se dividió el trabajo y contratos entre partes.
-- `docs/historial/`: diseño y plan originales de agosto de 2026.
+El [diseño](docs/diseno.md) explica las reglas y las decisiones. El [plan](docs/plan.md) muestra cómo se dividió el trabajo y el formato que debe enviar un GPS físico. Las pruebas automáticas se corren con `pnpm test`.
