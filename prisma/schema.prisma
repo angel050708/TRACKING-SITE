@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  OPERATOR
+}
+
+enum VehicleKind {
+  MOTORCYCLE
+  CAR
+  PICKUP
+  VAN
+  TRUCK
+}
+
+enum DeviceKind {
+  PHONE
+  HARDWARE
+}
+
+enum Motion {
+  MOVING
+  STOPPED
+}
+
+enum GeofenceShape {
+  CIRCLE
+  POLYGON
+}
+
+enum AlertType {
+  GEOFENCE_ENTER
+  GEOFENCE_EXIT
+  SPEEDING
+  OFFLINE
+  LOW_BATTERY
+}
+
+model User {
+  id           String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  /// Always stored in lowercase.
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  role         Role     @default(OPERATOR)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  sessions           Session[]
+  acknowledgedAlerts Alert[]
+
+  @@map("app_user")
+}
+
+model Session {
+  id        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz()
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("session")
+}
+
+/// Failed attempts only; `key` is "login:ip:<ip>", "login:email:<email>" or "pair:ip:<ip>".
+model FailedAttempt {
+  id  BigInt   @id @default(autoincrement())
+  key String
+  at  DateTime @default(now()) @db.Timestamptz()
+
+  @@index([key, at])
+  @@map("failed_attempt")
+}
+
+model Driver {
+  id        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name      String
+  phone     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  vehicles Vehicle[]
+  trips    Trip[]
+
+  @@map("driver")
+}
+
+model Vehicle {
+  id            String      @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name          String
+  /// Uppercase, e.g. "HAB 1234".
+  plate         String      @unique
+  kind          VehicleKind
+  speedLimitKmh Int         @default(80) @map("speed_limit_kmh")
+  driverId      String?     @map("driver_id") @db.Uuid
+  archivedAt    DateTime?   @map("archived_at") @db.Timestamptz()
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz()
+
+  driver    Driver?            @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  device    Device?
+  state     VehicleState?
+  positions Position[]
+  trips     Trip[]
+  alerts    Alert[]
+  geofences GeofenceVehicle[]
+  presences GeofencePresence[]
+
+  @@index([driverId])
+  @@map("vehicle")
+}
+
+/// One device per vehicle. A device without `tokenHash` is waiting to be paired; revoking deletes the hash.
+model Device {
+  id               String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  vehicleId        String     @unique @map("vehicle_id") @db.Uuid
+  kind             DeviceKind
+  tokenHash        String?    @unique @map("token_hash")
+  pairingCodeHash  String?    @unique @map("pairing_code_hash")
+  pairingExpiresAt DateTime?  @map("pairing_expires_at") @db.Timestamptz()
+  pairedAt         DateTime?  @map("paired_at") @db.Timestamptz()
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz()
+  vehicle          Vehicle    @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@map("device")
+}
+
+/// Append-only. The unique key makes re-sent batches harmless and also serves the history range queries.
+model Position {
+  id         BigInt   @id @default(autoincrement())
+  vehicleId  String   @map("vehicle_id") @db.Uuid
+  lat        Float
+  lng        Float
+  speedKmh   Float    @map("speed_kmh") @db.Real
+  /// 0 = north, clockwise.
+  heading    Int?     @db.SmallInt
+  recordedAt DateTime @map("recorded_at") @db.Timestamptz()
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@unique([vehicleId, recordedAt])
+  @@map("position")
+}
+
+/// Latest known state of a vehicle: what the live map reads and what the engine advances.
+model VehicleState {
+  vehicleId      String    @id @map("vehicle_id") @db.Uuid
+  lat            Float
+  lng            Float
+  speedKmh       Float     @map("speed_kmh") @db.Real
+  heading        Int?      @db.SmallInt
+  battery        Int?      @db.SmallInt
+  recordedAt     DateTime  @map("recorded_at") @db.Timestamptz()
+  receivedAt     DateTime  @map("received_at") @db.Timestamptz()
+  motion         Motion
+  motionSince    DateTime  @map("motion_since") @db.Timestamptz()
+  lowBattery     Boolean   @default(false) @map("low_battery")
+  currentTripId  String?   @unique @map("current_trip_id") @db.Uuid
+  openSpeedingId String?   @map("open_speeding_id") @db.Uuid
+  openOfflineId  String?   @map("open_offline_id") @db.Uuid
+  vehicle        Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  currentTrip    Trip?     @relation(fields: [currentTripId], references: [id], onDelete: SetNull)
+
+  @@index([receivedAt])
+  @@map("vehicle_state")
+}
+
+model Trip {
+  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  vehicleId   String    @map("vehicle_id") @db.Uuid
+  driverId    String?   @map("driver_id") @db.Uuid
+  startedAt   DateTime  @map("started_at") @db.Timestamptz()
+  /// Null while the trip is in progress.
+  endedAt     DateTime? @map("ended_at") @db.Timestamptz()
+  startLat    Float     @map("start_lat")
+  startLng    Float     @map("start_lng")
+  endLat      Float     @map("end_lat")
+  endLng      Float     @map("end_lng")
+  distanceM   Float     @default(0) @map("distance_m")
+  maxSpeedKmh Float     @default(0) @map("max_speed_kmh") @db.Real
+  vehicle     Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driver      Driver?   @relation(fields: [driverId], references: [id], onDelete: SetNull)
+
+  liveState VehicleState?
+
+  @@index([vehicleId, startedAt])
+  @@index([startedAt])
+  @@index([driverId])
+  @@map("trip")
+}
+
+model Geofence {
+  id        String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name      String
+  shape     GeofenceShape
+  /// CIRCLE: [[lng, lat]]. POLYGON: open ring of [lng, lat], three points or more.
+  points    Json
+  /// Only for CIRCLE.
+  radiusM   Float?        @map("radius_m")
+  onEnter   Boolean       @default(true) @map("on_enter")
+  onExit    Boolean       @default(true) @map("on_exit")
+  active    Boolean       @default(true)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz()
+
+  /// Empty means the whole fleet.
+  vehicles  GeofenceVehicle[]
+  presences GeofencePresence[]
+  alerts    Alert[]
+
+  @@map("geofence")
+}
+
+model GeofenceVehicle {
+  geofenceId String   @map("geofence_id") @db.Uuid
+  vehicleId  String   @map("vehicle_id") @db.Uuid
+  geofence   Geofence @relation(fields: [geofenceId], references: [id], onDelete: Cascade)
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@id([geofenceId, vehicleId])
+  @@index([vehicleId])
+  @@map("geofence_vehicle")
+}
+
+model GeofencePresence {
+  geofenceId String   @map("geofence_id") @db.Uuid
+  vehicleId  String   @map("vehicle_id") @db.Uuid
+  inside     Boolean
+  since      DateTime @db.Timestamptz()
+  geofence   Geofence @relation(fields: [geofenceId], references: [id], onDelete: Cascade)
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@id([geofenceId, vehicleId])
+  @@index([vehicleId])
+  @@map("geofence_presence")
+}
+
+model Alert {
+  id               String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  type             AlertType
+  vehicleId        String    @map("vehicle_id") @db.Uuid
+  geofenceId       String?   @map("geofence_id") @db.Uuid
+  lat              Float
+  lng              Float
+  /// SPEEDING: highest speed of the episode. LOW_BATTERY: percentage.
+  value            Float?    @db.Real
+  occurredAt       DateTime  @map("occurred_at") @db.Timestamptz()
+  /// SPEEDING and OFFLINE: when the episode ended.
+  endedAt          DateTime? @map("ended_at") @db.Timestamptz()
+  acknowledgedAt   DateTime? @map("acknowledged_at") @db.Timestamptz()
+  acknowledgedById String?   @map("acknowledged_by_id") @db.Uuid
+  vehicle          Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  geofence         Geofence? @relation(fields: [geofenceId], references: [id], onDelete: SetNull)
+  acknowledgedBy   User?     @relation(fields: [acknowledgedById], references: [id], onDelete: SetNull)
+
+  @@index([occurredAt])
+  @@index([vehicleId, occurredAt])
+  @@index([geofenceId])
+  @@index([acknowledgedById])
+  @@map("alert")
+}
