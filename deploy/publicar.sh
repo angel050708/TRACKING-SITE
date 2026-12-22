@@ -54,9 +54,16 @@ ORIGEN="$(grep '^APP_URL=' "$SECRETOS" | cut -d= -f2-)"
 )
 echo "$RELEASE" > "$PUBLICADO"
 
-# Conserva solo la versión publicada y la anterior de este proyecto.
-docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^tracking-site-(web|ops):' |
-  grep -vE ":($RELEASE|${ANTERIOR:-$RELEASE})\$" | xargs -r docker rmi >/dev/null || true
+# Conserva solo la versión publicada y la anterior. Al publicar otra vez la misma, la anterior es la más reciente de las otras.
+OTRA="$ANTERIOR"
+if [ -z "$OTRA" ] || [ "$OTRA" = "$RELEASE" ]; then
+  OTRA="$(docker images tracking-site-web --format '{{.Tag}}' | grep -vxF "$RELEASE" | head -1 || true)"
+fi
+for imagen in tracking-site-web tracking-site-ops; do
+  docker images "$imagen" --format '{{.Tag}}' | grep -vxE "$RELEASE|$OTRA" | xargs -r -I{} docker rmi "$imagen:{}" >/dev/null || true
+done
+# La caché de compilación es de todo el VPS y crece con cada publicación. Mismo límite que usa Guerrero.
+docker builder prune -f --keep-storage 10GB >/dev/null || echo "No se pudo limpiar la caché de compilación" >&2
 
 # Respaldo diario a las 3:40 de Honduras (9:40 UTC).
 TAREA="40 9 * * * $PWD/deploy/respaldar.sh >> $HOME/tracking-site/respaldos.log 2>&1"
