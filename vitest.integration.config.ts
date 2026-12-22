@@ -3,7 +3,8 @@ import { defineConfig } from "vitest/config";
 
 // Needs `pnpm db:start`. Every file shares one database, so files run one at a time. TEST_DB picks another
 // database (its name must start with "tracking_test") when two runs must not collide.
-const DATABASE_URL = `postgresql://tracking@127.0.0.1:5544/${process.env.TEST_DB ?? "tracking_test"}`;
+const server = process.env.TEST_PG ?? "tracking@127.0.0.1:5544";
+const DATABASE_URL = `postgresql://${server}/${process.env.TEST_DB ?? "tracking_test"}`;
 process.env.DATABASE_URL = DATABASE_URL; // for global-setup
 export default defineConfig({
   resolve: {

@@ -23,7 +23,8 @@
     "db:stop": "node scripts/db-local.mjs stop",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
-    "sim": "tsx --env-file-if-exists=.env scripts/simulator.ts"
+    "sim": "tsx --env-file-if-exists=.env scripts/simulate.ts",
+    "admin": "tsx --env-file-if-exists=.env scripts/create-admin.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

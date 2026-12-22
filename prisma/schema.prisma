@@ -10,6 +10,8 @@ datasource db {
 enum Role {
   ADMIN
   OPERATOR
+  /// Looks at everything about the fleet and changes nothing. Public demo visitors use it.
+  VIEWER
 }
 
 enum VehicleKind {

@@ -1,5 +1,6 @@
 import { getDb, isUniqueViolation, type Tx } from "@/platform/db";
 import { hashPassword, verifyPassword } from "@/platform/auth/password";
+import { getEnv } from "@/platform/env";
 import { AppError, ConflictError, NotFoundError, ValidationError } from "@/platform/errors";
 import { clearFailures } from "@/platform/rate-limit";
 import { reserveAttempt } from "./attempts";
@@ -40,6 +41,23 @@ export async function authenticate(
   await clearFailures(emailKey(email));
   await releaseIp?.();
   return usable.id;
+}
+
+const DEMO_EMAIL = "demo@tracking.local";
+const MAX_DEMO_ENTRIES_PER_IP = 20;
+
+/** The shared read-only account of the public demo. Its hash matches no password. */
+export async function enterDemo(ipKey: string): Promise<string> {
+  if (!getEnv().DEMO_MODE) throw new NotFoundError("demo mode is off");
+  // Entries are never released, so this counts visits and bounds how many sessions one person creates.
+  if (ipKey !== "direct") await reserveAttempt(`demo:ip:${ipKey}`, MAX_DEMO_ENTRIES_PER_IP);
+  const safe = { role: "VIEWER", active: true, passwordHash: "-" } as const;
+  const user = await getDb().user.upsert({
+    where: { email: DEMO_EMAIL },
+    create: { email: DEMO_EMAIL, name: "Visitante", ...safe },
+    update: safe,
+  });
+  return user.id;
 }
 
 export async function createUser(input: {

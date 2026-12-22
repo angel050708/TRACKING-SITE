@@ -1,15 +1,34 @@
-export type Role = "ADMIN" | "OPERATOR";
+export type Role = "ADMIN" | "OPERATOR" | "VIEWER";
 
 export type Actor = { userId: string; name: string; email: string; role: Role };
 
 export type Permission =
-  "fleet:read" | "fleet:write" | "geofences:write" | "alerts:acknowledge" | "users:write";
+  | "fleet:read"
+  | "fleet:write"
+  | "geofences:write"
+  | "alerts:acknowledge"
+  | "account:write"
+  | "users:write";
 
-const OPERATOR: readonly Permission[] = ["fleet:read", "geofences:write", "alerts:acknowledge"];
-const ADMIN: readonly Permission[] = [...OPERATOR, "fleet:write", "users:write"];
+// Every role lists what it may do; whatever is missing here is denied.
+const PERMISSIONS: Record<Role, readonly Permission[]> = {
+  VIEWER: ["fleet:read"],
+  OPERATOR: ["fleet:read", "geofences:write", "alerts:acknowledge", "account:write"],
+  ADMIN: [
+    "fleet:read",
+    "geofences:write",
+    "alerts:acknowledge",
+    "account:write",
+    "fleet:write",
+    "users:write",
+  ],
+};
 
-export function can(role: Role, permission: Permission): boolean {
-  return (role === "ADMIN" ? ADMIN : OPERATOR).includes(permission);
-}
+export const can = (role: Role, permission: Permission): boolean =>
+  PERMISSIONS[role]?.includes(permission) ?? false;
 
-export const ROLE_LABELS: Record<Role, string> = { ADMIN: "Administrador", OPERATOR: "Operador" };
+export const ROLE_LABELS: Record<Role, string> = {
+  ADMIN: "Administrador",
+  OPERATOR: "Operador",
+  VIEWER: "Solo lectura",
+};

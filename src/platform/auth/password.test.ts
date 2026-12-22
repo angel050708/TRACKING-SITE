@@ -4,7 +4,7 @@ import { hashPassword, verifyPassword } from "./password";
 describe("hashPassword / verifyPassword", () => {
   it("usa Argon2id con 64 MiB, 3 iteraciones y paralelismo 1", async () => {
     const hash = await hashPassword("una contraseña larga y buena");
-    expect(hash).toMatch(/^\$argon2id\$v=19\$m=65536,t=3,p=1\$/);
+    expect(hash).toMatch(/^\$argon2id\$v=19\$m=32768,t=3,p=1\$/);
   });
 
   it("verifica la correcta y rechaza la incorrecta", async () => {

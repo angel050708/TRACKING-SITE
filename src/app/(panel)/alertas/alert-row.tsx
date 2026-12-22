@@ -4,7 +4,13 @@ import { formatDateTime, formatDuration, toDay } from "@/lib/time";
 import { alertPhrase, type AlertListItem } from "@/modules/alerts/domain";
 import { AcknowledgeOne } from "./acknowledge-buttons";
 
-export function AlertRow({ alert }: { alert: AlertListItem }) {
+export function AlertRow({
+  alert,
+  canAcknowledge,
+}: {
+  alert: AlertListItem;
+  canAcknowledge: boolean;
+}) {
   const phrase = alertPhrase(alert);
   const lasted = alert.endedAt !== null && (alert.type === "SPEEDING" || alert.type === "OFFLINE");
   return (
@@ -31,7 +37,11 @@ export function AlertRow({ alert }: { alert: AlertListItem }) {
       </Link>
       <div className="sm:max-lg:col-span-2 lg:text-right">
         {alert.acknowledgedAt === null ? (
-          <AcknowledgeOne id={alert.id} label={`${alert.plate}, ${phrase}`} />
+          canAcknowledge ? (
+            <AcknowledgeOne id={alert.id} label={`${alert.plate}, ${phrase}`} />
+          ) : (
+            <p className="text-sm text-ink-muted">Pendiente</p>
+          )
         ) : (
           <p className="text-sm text-ink-muted">
             Atendida por {alert.acknowledgedByName ?? "un usuario eliminado"}

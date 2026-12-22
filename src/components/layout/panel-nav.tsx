@@ -80,13 +80,15 @@ function Account({ actor, onNavigate }: { actor: Actor; onNavigate?: () => void 
         </span>
         <span className="text-white/75">{ROLE_LABELS[actor.role]}</span>
       </p>
-      <Link
-        href="/usuarios/mi-clave"
-        onClick={onNavigate}
-        className="flex min-h-10 items-center justify-center rounded-md px-1 text-center text-[0.8125rem] leading-tight font-medium text-white/80 hover:bg-asphalt-soft hover:text-white focus-visible:outline-paint"
-      >
-        Cambiar contraseña
-      </Link>
+      {can(actor.role, "account:write") && (
+        <Link
+          href="/usuarios/mi-clave"
+          onClick={onNavigate}
+          className="flex min-h-10 items-center justify-center rounded-md px-1 text-center text-[0.8125rem] leading-tight font-medium text-white/80 hover:bg-asphalt-soft hover:text-white focus-visible:outline-paint"
+        >
+          Cambiar contraseña
+        </Link>
+      )}
       <form action={signOut}>
         <button className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md text-[0.8125rem] font-medium text-white/80 hover:bg-asphalt-soft hover:text-white focus-visible:outline-paint">
           <LogOut className="size-4" aria-hidden />

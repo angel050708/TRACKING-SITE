@@ -1,7 +1,8 @@
 import { hash, verify } from "@node-rs/argon2";
 
-// Argon2id (the library default algorithm), design §7.1: 64 MiB, 3 passes, 1 lane. Recalibrate on the real server.
-const ARGON2 = { memoryCost: 65_536, timeCost: 3, parallelism: 1 } as const;
+// Argon2id (the library default algorithm): 32 MiB, 3 passes, 1 lane. Node runs at most four at once, so a
+// flood of logins stays near 128 MiB, inside the memory limit of the container.
+const ARGON2 = { memoryCost: 32_768, timeCost: 3, parallelism: 1 } as const;
 
 /** Argon2id hash of a password in PHC string form. */
 export function hashPassword(password: string): Promise<string> {

@@ -6,3 +6,5 @@ pnpm-lock.yaml
 next-env.d.ts
 docs/historial
 prisma/migrations
+deploy/*.caddy
+.pnpm-store

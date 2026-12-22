@@ -21,11 +21,12 @@ function describeVehicles(ids: string[], vehicles: VehicleOption[]): string {
 type ItemProps = {
   geofence: GeofenceView;
   vehicles: VehicleOption[];
+  canEdit: boolean;
   onShow: (geofence: GeofenceView) => void;
   onEdit: (geofence: GeofenceView) => void;
 };
 
-function GeofenceItem({ geofence, vehicles, onShow, onEdit }: ItemProps) {
+function GeofenceItem({ geofence, vehicles, canEdit, onShow, onEdit }: ItemProps) {
   const { id, name, active } = geofence;
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
@@ -48,32 +49,38 @@ function GeofenceItem({ geofence, vehicles, onShow, onEdit }: ItemProps) {
           </span>
           <span className="block text-sm text-ink-muted">{formatNotices(geofence)}</span>
         </button>
-        <label className="flex min-h-10 shrink-0 items-center gap-2 text-sm font-semibold">
-          <input
-            type="checkbox"
-            role="switch"
-            className="size-4.5 accent-plate"
-            checked={active}
-            disabled={pending}
-            aria-label={`Geocerca ${name} activa`}
-            onChange={() => run(setGeofenceActiveAction, { id, active: !active })}
-          />
-          {active ? "Activa" : "Inactiva"}
-        </label>
+        {canEdit ? (
+          <label className="flex min-h-10 shrink-0 items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              role="switch"
+              className="size-4.5 accent-plate"
+              checked={active}
+              disabled={pending}
+              aria-label={`Geocerca ${name} activa`}
+              onChange={() => run(setGeofenceActiveAction, { id, active: !active })}
+            />
+            {active ? "Activa" : "Inactiva"}
+          </label>
+        ) : (
+          !active && <span className="shrink-0 text-sm font-semibold">Inactiva</span>
+        )}
       </div>
-      <div className="mt-2 flex gap-2">
-        <Button size="sm" onClick={() => onEdit(geofence)} aria-label={`Editar ${name}`}>
-          Editar
-        </Button>
-        <Button
-          size="sm"
-          variant="quiet"
-          onClick={() => setConfirming(true)}
-          aria-label={`Borrar ${name}`}
-        >
-          Borrar
-        </Button>
-      </div>
+      {canEdit && (
+        <div className="mt-2 flex gap-2">
+          <Button size="sm" onClick={() => onEdit(geofence)} aria-label={`Editar ${name}`}>
+            Editar
+          </Button>
+          <Button
+            size="sm"
+            variant="quiet"
+            onClick={() => setConfirming(true)}
+            aria-label={`Borrar ${name}`}
+          >
+            Borrar
+          </Button>
+        </div>
+      )}
       {error && <Notice tone="error">{error}</Notice>}
       <Dialog
         open={confirming}
@@ -103,8 +110,9 @@ export function GeofenceList({
   if (geofences.length === 0) {
     return (
       <EmptyState title="Aún no hay geocercas">
-        Pulsa Nueva geocerca y dibuja en el mapa la zona que quieres vigilar, como un plantel o la
-        bodega de un cliente.
+        {props.canEdit
+          ? "Pulsa Nueva geocerca y dibuja en el mapa la zona que quieres vigilar, como un plantel o la bodega de un cliente."
+          : "Cuando alguien dibuje una zona en el mapa aparecerá aquí."}
       </EmptyState>
     );
   }

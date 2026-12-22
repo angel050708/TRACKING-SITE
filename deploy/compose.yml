@@ -1,0 +1,104 @@
+# Tracking Site en el VPS. Se maneja con deploy/publicar.sh.
+# Ningún puerto queda abierto: el único camino de entrada es el Caddy compartido.
+name: tracking-site
+
+x-comun: &comun
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  pids_limit: 200
+  logging:
+    driver: local
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  postgres:
+    image: postgres:18
+    <<: *comun
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_USER: tracking
+      POSTGRES_DB: tracking
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta en el archivo de secretos}
+    volumes: [pg:/var/lib/postgresql]
+    networks: [interna]
+    mem_limit: 384m
+    cpus: 0.75
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracking -d tracking"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # Única pieza con la clave del dueño de la base; corre al publicar y termina.
+  migrar:
+    image: tracking-site-ops:${RELEASE:?}
+    build: { context: .., target: ops }
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [interna]
+    environment:
+      DATABASE_MIGRATION_URL: postgresql://tracking:${POSTGRES_PASSWORD}@postgres:5432/tracking
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?falta en el archivo de secretos}
+    command: ["node_modules/.bin/tsx", "scripts/migrate.ts"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # El nombre se publica también en la red compartida: no puede ser "web", que ya usa otro proyecto.
+  tracking-web:
+    image: tracking-site-web:${RELEASE:?}
+    build: { context: .., target: web }
+    <<: *comun
+    environment: &app
+      NODE_ENV: production
+      DATABASE_URL: postgresql://tracking_app:${APP_DB_PASSWORD}@postgres:5432/tracking
+      APP_URL: ${APP_URL:?falta en el archivo de secretos}
+      RETENTION_DAYS: "8"
+      TRUST_PROXY: "1"
+      DEMO_MODE: "1"
+    read_only: true
+    tmpfs: [/tmp, "/app/.next/cache:uid=1000,gid=1000,size=64m"]
+    networks: [interna, proxy]
+    mem_limit: 640m
+    cpus: 1
+    depends_on:
+      migrar: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/salud').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 15s
+
+  # Vehículos simulados. Reporta por la misma API que un GPS real.
+  demo:
+    image: tracking-site-ops:${RELEASE:?}
+    <<: *comun
+    environment:
+      <<: *app
+      SIM_TARGET: http://tracking-web:3000
+    command: ["node_modules/.bin/tsx", "scripts/demo.ts"]
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [interna]
+    mem_limit: 512m
+    cpus: 0.5
+    depends_on:
+      tracking-web: { condition: service_healthy }
+
+networks:
+  # Sin salida a internet: la base y el simulador no pueden llamar a nadie de afuera.
+  interna:
+    internal: true
+  proxy:
+    name: guerrero-production-proxy
+    external: true
+
+volumes:
+  pg:

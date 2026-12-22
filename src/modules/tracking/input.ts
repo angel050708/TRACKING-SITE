@@ -4,7 +4,9 @@ import { z } from "zod";
 
 const time = z
   .union([z.number().int().positive().max(8.64e15), z.iso.datetime({ offset: true })])
-  .transform((value) => (typeof value === "number" ? value : Date.parse(value)));
+  .transform((value) => (typeof value === "number" ? value : Date.parse(value)))
+  // Whole seconds: repeats are ignored, so one device can never store more than one row per second.
+  .transform((ms) => Math.floor(ms / 1000) * 1000);
 
 const position = z.object({
   lat: z.number().min(-90).max(90),

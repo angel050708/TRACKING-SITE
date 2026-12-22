@@ -1,0 +1,26 @@
+# Plantilla. deploy/publicar.sh pone la dirección y la copia a la carpeta de rutas del Caddy compartido.
+__HOST__ {
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow"
+	header -Server
+
+	request_body {
+		# Un envío de 500 posiciones cabe de sobra.
+		max_size 256KB
+	}
+	reverse_proxy tracking-web:3000 {
+		# Un solo salto de confianza: se descarta lo que el cliente haya puesto en la cabecera.
+		header_up X-Forwarded-For {remote_host}
+	}
+
+	log {
+		output stdout
+		format filter {
+			request>uri regexp `\?.*` ""
+			request>headers>Referer delete
+			request>headers>Cookie delete
+			request>headers>Authorization delete
+			resp_headers>Set-Cookie delete
+		}
+	}
+}

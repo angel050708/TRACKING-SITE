@@ -1,5 +1,7 @@
 import { getActor, getSessionTokenHash } from "@/modules/identity/session";
 import { isSessionOpen, subscribe } from "@/modules/tracking/live-hub";
+import { takeStreamSlot } from "@/modules/tracking/stream-slots";
+import { requestIpKey } from "@/platform/request-ip";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +10,8 @@ const HEARTBEAT_MS = 25_000;
 export async function GET(request: Request): Promise<Response> {
   const tokenHash = await getSessionTokenHash();
   if (!tokenHash || !(await getActor())) return new Response(null, { status: 401 });
+  const releaseSlot = takeStreamSlot(requestIpKey(request.headers));
+  if (!releaseSlot) return new Response(null, { status: 429 });
 
   const encoder = new TextEncoder();
   let close = () => {};
@@ -23,6 +27,7 @@ export async function GET(request: Request): Promise<Response> {
       close = () => {
         if (closed) return;
         closed = true;
+        releaseSlot();
         clearInterval(heartbeat);
         unsubscribe();
         try {
