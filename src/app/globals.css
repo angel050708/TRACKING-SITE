@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
+  --font-condensed: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
+
+  /* Named after the road: concrete, signs, asphalt, plate, paint. */
+  --color-concrete: #edeff1;
+  --color-concrete-deep: #dfe3e6;
+  --color-line: #cdd3d8;
+  --color-line-strong: #87919a;
+  --color-sign: #ffffff;
+  --color-asphalt: #2a3036;
+  --color-asphalt-soft: #3b434b;
+  --color-ink-muted: #55606a;
+
+  --color-plate: #1b4f9c;
+  --color-plate-deep: #143d7a;
+  --color-plate-tint: #e4ecf7;
+  --color-go: #137a46;
+  --color-go-tint: #e0f1e8;
+  --color-paint: #f5b800;
+  --color-paint-tint: #fdf2cc;
+  --color-paint-ink: #6b4f00;
+  --color-stop: #c4162a;
+  --color-stop-deep: #9d1020;
+  --color-stop-tint: #fbe6e8;
+
+  --ease-road: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    height: 100%;
+    color-scheme: light;
+  }
+
+  body {
+    min-height: 100%;
+    background: var(--color-concrete);
+    color: var(--color-asphalt);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-plate);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-paint);
+    color: var(--color-asphalt);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* The map library's zoom buttons are 29 px, too small for a finger. */
+.maplibregl-ctrl-group button {
+  width: 40px;
+  height: 40px;
+}

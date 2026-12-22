@@ -1,9 +1,11 @@
 node_modules/
 .next/
-out/
-build/
-.env*.local
-.DS_Store
+.env
+.env.*
+!.env.example
+.data/
+coverage/
 *.tsbuildinfo
 next-env.d.ts
-.superpowers/
+src/generated/
+test-results/

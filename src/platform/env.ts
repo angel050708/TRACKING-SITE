@@ -1,0 +1,21 @@
+import { z } from "zod";
+
+const envSchema = z.object({
+  DATABASE_URL: z.string().min(1),
+  APP_URL: z.url().default("http://localhost:3000"),
+  RETENTION_DAYS: z.coerce.number().int().min(1).default(180),
+  TRUST_PROXY: z
+    .enum(["0", "1"])
+    .default("0")
+    .transform((value) => value === "1"),
+});
+
+export type Env = z.output<typeof envSchema>;
+
+let cached: Env | undefined;
+
+/** Validated environment; read on first use so importing a module never needs it. */
+export function getEnv(): Env {
+  cached ??= envSchema.parse(process.env);
+  return cached;
+}
