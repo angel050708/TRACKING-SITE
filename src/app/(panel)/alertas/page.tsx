@@ -7,6 +7,7 @@ import { ALERT_TYPE_LABELS } from "@/modules/alerts/domain";
 import { alertSearchParams, parseAlertFilter, parseCursor } from "@/modules/alerts/filters";
 import { countAcknowledgeable, listAlerts } from "@/modules/alerts/queries";
 import { listVehicleOptions } from "@/modules/fleet/queries";
+import { can } from "@/modules/identity/domain";
 import { requirePermission } from "@/modules/identity/session";
 import { AcknowledgeAll } from "./acknowledge-buttons";
 import { AlertRow } from "./alert-row";
@@ -14,7 +15,8 @@ import { AlertRow } from "./alert-row";
 export const metadata = { title: "Alertas" };
 
 export default async function AlertsPage({ searchParams }: PageProps<"/alertas">) {
-  await requirePermission("fleet:read");
+  const actor = await requirePermission("fleet:read");
+  const canAcknowledge = can(actor.role, "alerts:acknowledge");
   const params = await searchParams;
   const filter = parseAlertFilter(params);
   const cursor = parseCursor(params.antes);
@@ -32,6 +34,7 @@ export default async function AlertsPage({ searchParams }: PageProps<"/alertas">
     <Page
       title="Alertas"
       actions={
+        canAcknowledge &&
         pending > 0 && (
           <AcknowledgeAll count={pending} params={Object.fromEntries(query)} until={loadedAt} />
         )
@@ -85,7 +88,7 @@ export default async function AlertsPage({ searchParams }: PageProps<"/alertas">
       ) : (
         <ul aria-label="Alertas" className="rounded-lg border border-line bg-sign">
           {alerts.map((alert) => (
-            <AlertRow key={alert.id} alert={alert} />
+            <AlertRow key={alert.id} alert={alert} canAcknowledge={canAcknowledge} />
           ))}
         </ul>
       )}

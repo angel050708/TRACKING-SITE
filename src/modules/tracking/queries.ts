@@ -6,6 +6,7 @@ import { DAY_MS, dayStart } from "@/lib/time";
 import type { DayHistory, DayStripData, LiveState, LiveVehicle, TrackPoint } from "./types";
 
 const MAX_POINTS = 5000;
+const MAX_DAY_ALERTS = 2000;
 
 type StateRow = {
   lat: number;
@@ -83,6 +84,7 @@ const findAlerts = (vehicleIds: string[], from: number, to: number) =>
     },
     include: alertInclude,
     orderBy: { occurredAt: "asc" },
+    take: MAX_DAY_ALERTS,
   });
 
 function toStrip(

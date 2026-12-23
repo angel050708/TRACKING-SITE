@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import * as identity from "@/modules/identity/service";
 import { getDb } from "@/platform/db";
+import { getEnv } from "@/platform/env";
 import { resetDb } from "./reset";
 
 const PASSWORD = "clave-de-prueba-1";
@@ -148,4 +149,44 @@ describe("users", () => {
     expect(await sessionsOf(id)).toEqual(["current"]);
     await expect(login("ana@example.com", "otra-clave-larga")).resolves.toBe(id);
   });
+});
+
+describe("public demo", () => {
+  const withDemo = async (on: boolean, body: () => Promise<void>) => {
+    const env = getEnv();
+    const before = env.DEMO_MODE;
+    env.DEMO_MODE = on;
+    try {
+      await body();
+    } finally {
+      env.DEMO_MODE = before;
+    }
+  };
+
+  it("is closed unless the site turns it on", () =>
+    withDemo(false, async () => {
+      await expect(identity.enterDemo("direct")).rejects.toThrow("demo mode is off");
+      expect(await getDb().user.count()).toBe(0);
+    }));
+
+  it("always enters with one read-only account that has no usable password", () =>
+    withDemo(true, async () => {
+      const id = await identity.enterDemo("direct");
+      await getDb().user.update({ where: { id }, data: { role: "ADMIN" } });
+      expect(await identity.enterDemo("direct")).toBe(id);
+      const user = await getDb().user.findUniqueOrThrow({ where: { id } });
+      expect(user.role).toBe("VIEWER");
+      for (const password of ["-", ""]) {
+        await expect(
+          identity.authenticate({ email: user.email, password }, "direct"),
+        ).rejects.toThrow("invalid credentials");
+      }
+    }));
+
+  it("limits how many times one address can enter", () =>
+    withDemo(true, async () => {
+      for (let i = 0; i < 20; i++) await identity.enterDemo("203.0.113.9");
+      await expect(identity.enterDemo("203.0.113.9")).rejects.toThrow("rate limited");
+      await identity.enterDemo("203.0.113.10");
+    }));
 });

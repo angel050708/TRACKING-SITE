@@ -2,6 +2,8 @@
 
 Tracking Site es una página web para saber dónde están los vehículos de una empresa, por dónde anduvieron y si pasó algo fuera de lo normal. La persona que coordina la flota la abre en su computadora y ve todo en un mapa que se actualiza solo.
 
+**[Ver la demo en vivo](https://tracking.207-244-239-52.sslip.io)**. Toca **Ver la demo** y entras sin registro. Los vehículos son simulados y no se puede modificar nada.
+
 Para enviar la ubicación no hace falta comprar equipo. El teléfono del conductor puede servir como GPS. También se puede conectar un aparato GPS que envíe datos por internet.
 
 ![Mapa en vivo con la lista de vehículos](docs/capturas/en-vivo.jpg)
@@ -36,7 +38,7 @@ Muestran la distancia, el tiempo en marcha, la velocidad máxima y las alertas d
 
 ## Quién puede entrar
 
-Hay dos tipos de cuenta. El administrador puede hacer todo, incluso agregar vehículos, vincular teléfonos y crear usuarios. El operador puede ver la flota, atender alertas y dibujar zonas.
+Hay tres tipos de cuenta. El administrador puede hacer todo, incluso agregar vehículos, vincular teléfonos y crear usuarios. El operador puede ver la flota, atender alertas y dibujar zonas. La cuenta de solo lectura mira todo y no cambia nada, y es la que usan los visitantes de la demo.
 
 ## Cómo funciona por dentro
 
@@ -116,9 +118,9 @@ La página debe quedar abierta con la pantalla encendida. Los navegadores solo c
 
 Cambia las contraseñas de prueba, porque están a la vista en este repositorio. Pon la dirección real del sitio en `APP_URL` y la base de datos en `DATABASE_URL`. No cargues los datos de prueba en el servidor real.
 
-Todavía falta un comando para crear el primer administrador en un servidor nuevo. Por ahora las cuentas iniciales solo salen de los datos de prueba.
+El primer administrador se crea con `pnpm admin correo@ejemplo.com "Nombre"`. La contraseña aparece una sola vez en la pantalla. Si es una demo pública, pon `DEMO_MODE=1` y todos los que entren verán la flota completa, así que no conectes ahí vehículos reales.
 
-Para encenderlo en un servidor se usa `pnpm build` y después `pnpm start`.
+Para encenderlo en un servidor se usa `pnpm build` y después `pnpm start`. La carpeta `deploy` trae la publicación con Docker que usa la demo, con límites de memoria, base de datos sin salida a internet y respaldo diario.
 
 ## Para quien quiera ver más
 

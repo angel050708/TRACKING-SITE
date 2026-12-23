@@ -49,6 +49,7 @@ function UserForm({ user, onDone }: { user?: UserRow; onDone: () => void }) {
         hint="El operador ve todo; solo el administrador edita la flota y los usuarios."
         error={form.fieldError("role")}
       >
+        <option value="VIEWER">{ROLE_LABELS.VIEWER}</option>
         <option value="OPERATOR">{ROLE_LABELS.OPERATOR}</option>
         <option value="ADMIN">{ROLE_LABELS.ADMIN}</option>
       </SelectField>

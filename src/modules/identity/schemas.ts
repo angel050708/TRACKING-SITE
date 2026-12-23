@@ -15,7 +15,7 @@ const name = z
   .min(1, "Escribe el nombre.")
   .max(80, "El nombre puede tener hasta 80 caracteres.");
 
-const role = z.enum(["ADMIN", "OPERATOR"], "Elige un rol.");
+const role = z.enum(["ADMIN", "OPERATOR", "VIEWER"], "Elige un rol.");
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().min(1, "Escribe tu correo.").max(200),

@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { getDb } from "@/platform/db";
-import { NotFoundError, ValidationError } from "@/platform/errors";
+import { ConflictError, NotFoundError, ValidationError } from "@/platform/errors";
 import { parseInput } from "@/platform/validation";
 import { areaProblem, GEOFENCE_LIMITS, roundPoint, type LngLat } from "./domain";
 
+/** Every position is checked against all of them. */
+const MAX_GEOFENCES = 200;
+
 const point = z
-  .tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)])
+  .tuple([z.number().min(-180).max(180), z.number().min(-85).max(85)])
   .transform((value) => roundPoint(value));
 
 const areaSchema = z
@@ -72,6 +75,11 @@ export async function saveGeofence(input: unknown): Promise<string> {
     }
     const links = ids.map((vehicleId) => ({ vehicleId }));
     if (!id) {
+      if ((await tx.geofence.count()) >= MAX_GEOFENCES) {
+        throw new ConflictError("too many geofences", {
+          publicMessage: `Hay ${MAX_GEOFENCES} geocercas, el máximo. Borra alguna que ya no uses.`,
+        });
+      }
       const created = await tx.geofence.create({
         data: { ...data, vehicles: { create: links } },
       });

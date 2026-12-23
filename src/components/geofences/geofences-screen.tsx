@@ -14,9 +14,11 @@ import { FocusArea, PlaceAtCentre } from "./map-tools";
 export function GeofencesScreen({
   geofences,
   vehicles,
+  canEdit,
 }: {
   geofences: GeofenceView[];
   vehicles: VehicleOption[];
+  canEdit: boolean;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [focus, setFocus] = useState(() => geofences.map((geofence) => geofence.area));
@@ -55,7 +57,7 @@ export function GeofencesScreen({
       <section className="border-line bg-sign px-4 py-5 lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-r">
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-condensed text-[2.125rem] leading-none font-semibold">Geocercas</h1>
-          {!draft && (
+          {canEdit && !draft && (
             <Button variant="primary" onClick={() => setDraft(draftFrom())}>
               <Plus className="size-4" aria-hidden />
               Nueva geocerca
@@ -74,6 +76,7 @@ export function GeofencesScreen({
           <GeofenceList
             geofences={geofences}
             vehicles={vehicles}
+            canEdit={canEdit}
             onShow={(geofence) => setFocus([geofence.area])}
             onEdit={edit}
           />

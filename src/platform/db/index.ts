@@ -11,6 +11,8 @@ export function getDb(): PrismaClient {
       connectionString: getEnv().DATABASE_URL,
       // The adapter writes dates as UTC without an offset, so the session must read them as UTC.
       options: "-c TimeZone=UTC",
+      max: 12,
+      connectionTimeoutMillis: 5_000, // under a flood, fail soon instead of queueing without end
     }),
   });
   return globalForDb.db;

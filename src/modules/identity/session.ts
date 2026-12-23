@@ -8,15 +8,16 @@ import { getEnv } from "@/platform/env";
 import { ForbiddenError } from "@/platform/errors";
 import { can, type Actor, type Permission } from "./domain";
 
-const SESSION_DAYS = 14;
+const HOUR_MS = 3_600_000;
+const SESSION_HOURS = 14 * 24;
 
 // `__Host-` requires HTTPS, so plain-http development uses an unprefixed name.
 const isSecure = () => getEnv().APP_URL.startsWith("https://");
 const cookieName = () => (isSecure() ? "__Host-session" : "session");
 
-export async function createSession(userId: string): Promise<void> {
+export async function createSession(userId: string, hours = SESSION_HOURS): Promise<void> {
   const token = generateToken();
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
+  const expiresAt = new Date(Date.now() + hours * HOUR_MS);
   await getDb().session.create({ data: { userId, tokenHash: hashToken(token), expiresAt } });
   (await cookies()).set(cookieName(), token, {
     httpOnly: true,

@@ -3,12 +3,15 @@ import { redirect } from "next/navigation";
 import { RoadStrip } from "@/components/ui/road-strip";
 import { dayStart, formatTime, today } from "@/lib/time";
 import { getActor } from "@/modules/identity/session";
+import { getEnv } from "@/platform/env";
+import { DemoButton } from "./demo-button";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Ingresar" };
 
 export default async function LoginPage() {
   if (await getActor()) redirect("/");
+  const { DEMO_MODE } = getEnv();
   // eslint-disable-next-line react-hooks/purity -- server component, rendered once per request
   const now = Date.now();
   const start = dayStart(today());
@@ -23,7 +26,8 @@ export default async function LoginPage() {
           <p className="mt-3 mb-8 text-lg text-ink-muted">
             Dónde está cada vehículo de tu flota y por dónde anduvo.
           </p>
-          <LoginForm />
+          {DEMO_MODE && <DemoButton />}
+          <LoginForm secondary={DEMO_MODE} />
         </div>
       </div>
       {/* Today as a road, paved up to this moment: the same strip the panel uses for a vehicle's day. */}

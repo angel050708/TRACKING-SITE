@@ -14,7 +14,7 @@ import {
   updateUserSchema,
 } from "./schemas";
 import * as service from "./service";
-import { createSession, getSessionTokenHash, requireActor, requirePermission } from "./session";
+import { createSession, getSessionTokenHash, requirePermission } from "./session";
 
 export type LoginState = { error?: string; email: string };
 
@@ -26,6 +26,17 @@ export async function signIn(_previous: LoginState, form: FormData): Promise<Log
     redirect("/");
   });
   return { error: result.ok ? undefined : result.error, email: String(form.get("email") ?? "") };
+}
+
+const DEMO_HOURS = 2;
+
+export async function startDemo(): Promise<{ error?: string }> {
+  const result = await runAction(async () => {
+    const userId = await service.enterDemo(requestIpKey(await headers()));
+    await createSession(userId, DEMO_HOURS);
+    redirect("/");
+  });
+  return { error: result.ok ? undefined : result.error };
 }
 
 /** Runs a user-management change and refreshes the list. */
@@ -52,7 +63,7 @@ export async function resetPassword(input: unknown): Promise<ActionResult> {
 
 export async function changeOwnPassword(input: unknown): Promise<ActionResult> {
   return runAction(async () => {
-    const actor = await requireActor();
+    const actor = await requirePermission("account:write");
     const passwords = parseInput(changePasswordSchema, input);
     await service.changeOwnPassword(actor.userId, passwords, await getSessionTokenHash());
     return undefined;

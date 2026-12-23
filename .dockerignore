@@ -1,0 +1,15 @@
+.git
+.next
+.data
+.env
+.env.*
+.claude
+CLAUDE-SECURITY-*
+node_modules
+src/generated
+docs
+tests
+deploy
+tools
+**/*.test.ts
+**/*.test.tsx

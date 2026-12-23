@@ -1,11 +1,14 @@
 import { getDb, isUniqueViolation, type Tx } from "@/platform/db";
 import { hashPassword, verifyPassword } from "@/platform/auth/password";
+import { getEnv } from "@/platform/env";
 import { AppError, ConflictError, NotFoundError, ValidationError } from "@/platform/errors";
 import { clearFailures } from "@/platform/rate-limit";
 import { reserveAttempt } from "./attempts";
 import type { Role } from "./domain";
 
 const MAX_FAILURES_PER_EMAIL = 5;
+// From every address together: slows a distributed guess without letting one stranger lock the owner out.
+const MAX_FAILURES_PER_EMAIL_TOTAL = 60;
 const MAX_FAILURES_PER_IP = 30;
 
 export class InvalidCredentialsError extends AppError {
@@ -30,7 +33,9 @@ export async function authenticate(
   // "direct" is shared by everyone: limiting it would let one person lock all the others out.
   const releaseIp =
     ipKey === "direct" ? undefined : await reserveAttempt(`login:ip:${ipKey}`, MAX_FAILURES_PER_IP);
-  await reserveAttempt(emailKey(email), MAX_FAILURES_PER_EMAIL);
+  await reserveAttempt(emailKey(email), MAX_FAILURES_PER_EMAIL_TOTAL);
+  const pairKey = `${emailKey(email)}:${ipKey}`;
+  await reserveAttempt(pairKey, MAX_FAILURES_PER_EMAIL);
 
   const user = await getDb().user.findUnique({ where: { email } });
   const usable = user?.active ? user : null;
@@ -38,8 +43,26 @@ export async function authenticate(
   if (!usable || !matches) throw new InvalidCredentialsError();
 
   await clearFailures(emailKey(email));
+  await clearFailures(pairKey);
   await releaseIp?.();
   return usable.id;
+}
+
+const DEMO_EMAIL = "demo@tracking.local";
+const MAX_DEMO_ENTRIES_PER_IP = 20;
+
+/** The shared read-only account of the public demo. Its hash matches no password. */
+export async function enterDemo(ipKey: string): Promise<string> {
+  if (!getEnv().DEMO_MODE) throw new NotFoundError("demo mode is off");
+  // Entries are never released, so this counts visits and bounds how many sessions one person creates.
+  if (ipKey !== "direct") await reserveAttempt(`demo:ip:${ipKey}`, MAX_DEMO_ENTRIES_PER_IP);
+  const safe = { role: "VIEWER", active: true, passwordHash: "-" } as const;
+  const user = await getDb().user.upsert({
+    where: { email: DEMO_EMAIL },
+    create: { email: DEMO_EMAIL, name: "Visitante", ...safe },
+    update: safe,
+  });
+  return user.id;
 }
 
 export async function createUser(input: {
@@ -127,11 +150,16 @@ export async function changeOwnPassword(
     ]);
   }
   const passwordHash = await hashPassword(input.password);
-  await db.$transaction([
-    db.user.update({ where: { id: userId }, data: { passwordHash } }),
-    db.session.deleteMany({
+  await db.$transaction(async (tx) => {
+    // Only over the password just checked: an administrator's reset in between must win.
+    const { count } = await tx.user.updateMany({
+      where: { id: userId, passwordHash: user.passwordHash },
+      data: { passwordHash },
+    });
+    if (count === 0) throw new ConflictError("password changed meanwhile");
+    await tx.session.deleteMany({
       where: { userId, ...(keepTokenHash && { tokenHash: { not: keepTokenHash } }) },
-    }),
-  ]);
+    });
+  });
   await clearFailures(emailKey(user.email));
 }
