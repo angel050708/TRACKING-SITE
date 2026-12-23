@@ -14,7 +14,14 @@ const noServer = {
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "next-env.d.ts", ".data/**", "docs/**", "src/generated/**"]),
+  globalIgnores([
+    ".next/**",
+    "next-env.d.ts",
+    ".data/**",
+    "docs/**",
+    "src/generated/**",
+    "movil/**",
+  ]),
   { rules: { "@typescript-eslint/no-explicit-any": "error" } },
   {
     files: ["src/app/**", "src/components/**"],

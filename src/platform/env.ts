@@ -12,6 +12,13 @@ const envSchema = z.object({
   TRUST_PROXY: flag,
   /** Shows "Ver demo" at the login: anyone may enter with a read-only account. */
   DEMO_MODE: flag,
+  /** Path of the driver app's APK; empty when this site does not offer it. */
+  ANDROID_APK: z.string().default(""),
+  /** SHA-256 of the certificate that signs the APK, as keytool prints it. */
+  ANDROID_CERT_SHA256: z
+    .string()
+    .regex(/^([0-9A-F]{2}(:[0-9A-F]{2}){31})?$/)
+    .default(""),
 });
 
 export type Env = z.output<typeof envSchema>;

@@ -117,13 +117,33 @@ export function DevicePanel({ vehicleId, status }: { vehicleId: string; status: 
   );
 }
 
+function useCopy(text: string, done: string, failure: string) {
+  const [message, setMessage] = useState<string>();
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setMessage(done);
+    } catch {
+      setMessage(failure);
+    }
+  };
+  return { message, failed: message === failure, copy };
+}
+
 function PairingDialog({ offer, onClose }: { offer: PairingOffer; onClose: () => void }) {
+  const link = `${offer.url}#${offer.code}`;
+  const copying = useCopy(
+    link,
+    "Enlace copiado. Mándalo por mensaje al conductor.",
+    "No se pudo copiar. Selecciona el enlace y cópialo a mano.",
+  );
+
   return (
     <Dialog
       open
       onOpenChange={onClose}
       title="Vincular teléfono"
-      description={`Escanea el código QR con el teléfono del conductor. Vence a las ${formatTime(offer.expiresAt)} y sirve una sola vez.`}
+      description={`El conductor escanea el código QR o abre el enlace para instalar la app y vincularla. Vence a las ${formatTime(offer.expiresAt)} y sirve una sola vez.`}
     >
       <div className="grid justify-items-center gap-4 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG, nothing to optimise */}
@@ -138,9 +158,14 @@ function PairingDialog({ offer, onClose }: { offer: PairingOffer; onClose: () =>
         <p className="font-condensed text-4xl font-bold tracking-[0.12em] select-all">
           {offer.code}
         </p>
-        <Button variant="primary" onClick={onClose}>
-          Listo
-        </Button>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button onClick={copying.copy}>Copiar enlace</Button>
+          <Button variant="primary" onClick={onClose}>
+            Listo
+          </Button>
+        </div>
+        <p role="status">{copying.message}</p>
+        {copying.failed && <p className="font-semibold break-all select-all">{link}</p>}
       </div>
     </Dialog>
   );
@@ -155,16 +180,11 @@ function TokenDialog({
   example: string;
   onClose: () => void;
 }) {
-  const [copied, setCopied] = useState<string>();
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(token);
-      setCopied("Token copiado.");
-    } catch {
-      setCopied("No se pudo copiar. Selecciona el token y cópialo a mano.");
-    }
-  };
+  const copying = useCopy(
+    token,
+    "Token copiado.",
+    "No se pudo copiar. Selecciona el token y cópialo a mano.",
+  );
 
   return (
     <Dialog
@@ -175,10 +195,10 @@ function TokenDialog({
     >
       <div className="grid gap-3">
         <code className="rounded-md bg-concrete p-3 break-all select-all">{token}</code>
-        <Button variant="primary" className="justify-self-start" onClick={copy}>
+        <Button variant="primary" className="justify-self-start" onClick={copying.copy}>
           Copiar token
         </Button>
-        <p role="status">{copied}</p>
+        <p role="status">{copying.message}</p>
         <p className="font-semibold">Ejemplo de envío de una posición</p>
         <pre
           tabIndex={0}

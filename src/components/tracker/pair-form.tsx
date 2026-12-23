@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/page";
 import { normalisePairingCode, PAIRING_CODE_LENGTH } from "@/modules/fleet/domain";
-import type { Link } from "./storage";
+import { forgetPendingCode, type Link } from "./storage";
 
 export function PairForm({
   initialCode,
@@ -22,13 +22,15 @@ export function PairForm({
     event.preventDefault();
     setPending(true);
     setError(undefined);
+    const sent = normalisePairingCode(code);
     try {
       const response = await fetch("/api/v1/pair", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: normalisePairingCode(code) }),
+        body: JSON.stringify({ code: sent }),
       });
       const body = await response.json();
+      if (response.ok || body.error?.code === "INVALID_CODE") forgetPendingCode(sent);
       if (response.ok) return onPaired(body as Link);
       setError(body.error?.message ?? "No se pudo vincular. Vuelve a probar.");
     } catch {

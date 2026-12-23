@@ -62,7 +62,7 @@ Dueño de: `src/modules/identity/**`, `src/modules/fleet/**`, `src/app/(publico)
 
 1. Ingreso con límite de intentos; usuarios (crear, editar, cambiar contraseña, desactivar) sin poder dejar el sistema sin administrador.
 2. Vehículos y conductores: crear, editar, archivar.
-3. Dispositivos: vincular teléfono (código de 8 caracteres de 15 minutos y QR), generar token para GPS físico, revocar.
+3. Dispositivos: vincular teléfono (código de 8 caracteres de 60 minutos y QR), generar token para GPS físico, revocar.
 4. Página `/rastreador` para el teléfono: vincular, iniciar, detener, cola sin conexión, pantalla encendida.
 
 ## Carril C: mapa en vivo y recorridos (frontend)

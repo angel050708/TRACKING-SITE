@@ -5,19 +5,23 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/page";
 import { Plate } from "@/components/ui/plate";
 import { formatTime } from "@/lib/time";
-import { normalisePairingCode } from "@/modules/fleet/domain";
+import { codeFromHash, isAndroid, isMissingApp } from "./app-link";
+import { AppOffer } from "./app-offer";
 import { PairForm } from "./pair-form";
-import { readLink, writeLink, type Link } from "./storage";
+import { readLink, readPendingCode, writeLink, writePendingCode, type Link } from "./storage";
 import { useTracking } from "./use-tracking";
 
-const codeInAddress = () => normalisePairingCode(window.location.hash.slice(1));
+const onAndroid = () => isAndroid(navigator.userAgent);
+const codeInAddress = () => codeFromHash(window.location.hash);
 
 export default function TrackerApp() {
   const [link, setLink] = useState(readLink);
   /** A code from the QR, or "" to type one. Null while not pairing. */
   const [code, setCode] = useState<string | null>(
-    () => codeInAddress() || (readLink() ? null : ""),
+    () => codeInAddress() || readPendingCode() || (readLink() ? null : ""),
   );
+  const [missingApp, setMissingApp] = useState(() => isMissingApp(window.location.search));
+  const [useBrowser, setUseBrowser] = useState(false);
   const [active, setActive] = useState(false);
 
   const revoked = useCallback(() => {
@@ -34,10 +38,16 @@ export default function TrackerApp() {
   useEffect(() => {
     // The code is used once; it should not stay in the address bar or the history.
     const hideCode = () => {
-      if (window.location.hash) window.history.replaceState(null, "", window.location.pathname);
+      const { hash, search, pathname } = window.location;
+      if (onAndroid() && codeInAddress()) writePendingCode(codeInAddress());
+      if (hash || isMissingApp(search)) window.history.replaceState(null, "", pathname);
     };
     const scannedAgain = () => {
-      if (codeInAddress()) setCode(codeInAddress());
+      if (codeInAddress()) {
+        setCode(codeInAddress());
+        setMissingApp(false);
+        setUseBrowser(false);
+      }
       setActive(false);
       hideCode();
     };
@@ -54,6 +64,11 @@ export default function TrackerApp() {
     setCode(null);
   }
 
+  if (code && !useBrowser && onAndroid()) {
+    return (
+      <AppOffer code={code} missingApp={missingApp} onUseBrowser={() => setUseBrowser(true)} />
+    );
+  }
   if (code !== null || !link) {
     return <PairForm initialCode={code ?? ""} onPaired={paired} />;
   }

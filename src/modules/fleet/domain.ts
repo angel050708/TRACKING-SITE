@@ -19,7 +19,8 @@ export const normalisePlate = (plate: string): string =>
 /** No I, L, O, 0 or 1: the code is read off one screen and typed into another. */
 export const PAIRING_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const PAIRING_CODE_LENGTH = 8;
-export const PAIRING_MINUTES = 15;
+/** Long enough to download and install the app over mobile data. */
+export const PAIRING_MINUTES = 60;
 
 /** `pick(max)` returns a random integer below `max`; the server passes a cryptographic one. */
 export const makePairingCode = (pick: (max: number) => number): string =>

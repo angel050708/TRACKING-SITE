@@ -9,3 +9,5 @@ prisma/migrations
 deploy/*.caddy
 .pnpm-store
 README.md
+movil/package-lock.json
+movil/android

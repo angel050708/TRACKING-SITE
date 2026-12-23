@@ -52,6 +52,7 @@ flowchart LR
 | Web y API | Next.js 16, React 19 y TypeScript en un solo proyecto |
 | Datos | PostgreSQL 18 con Prisma |
 | Tiempo real | `LISTEN/NOTIFY` de PostgreSQL y Server-Sent Events, sin Redis ni colas |
+| App del conductor | Expo y React Native, con cola en SQLite |
 | Mapa | MapLibre con datos de OpenStreetMap, sin llave de API |
 | Interfaz | Tailwind 4 con componentes propios |
 | Producción | Docker Compose y Caddy en un VPS |
@@ -87,11 +88,13 @@ Abre <http://localhost:3320>. Las cuentas de prueba están en [.env.example](.en
 
 En **Flota**, un administrador abre el vehículo y elige **Vincular teléfono**. El conductor escanea el código QR y toca **Iniciar recorrido**.
 
-La página debe quedar abierta y con la pantalla encendida. Los navegadores solo comparten la ubicación en sitios con HTTPS.
+En Android, la página ofrece instalar la app del conductor, que sigue enviando la ubicación con el teléfono bloqueado. Solo rastrea entre **Iniciar jornada** y **Terminar jornada**, con una notificación siempre visible. Está en [movil](movil) y se encuentra en prueba con teléfonos reales.
+
+Sin la app, la página debe quedar abierta y con la pantalla encendida. Los navegadores solo comparten la ubicación en sitios con HTTPS.
 
 ## Pruebas
 
-144 unitarias y 59 con un PostgreSQL real, que incluyen envíos simultáneos, permisos y límites de intentos.
+160 unitarias, 59 con un PostgreSQL real, que incluyen envíos simultáneos, permisos y límites de intentos, y 56 de la app.
 
 ```powershell
 pnpm test
