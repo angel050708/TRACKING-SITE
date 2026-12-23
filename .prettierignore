@@ -8,3 +8,4 @@ docs/historial
 prisma/migrations
 deploy/*.caddy
 .pnpm-store
+README.md
