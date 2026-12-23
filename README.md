@@ -1,127 +1,111 @@
 # Tracking Site
 
-Tracking Site es una página web para saber dónde están los vehículos de una empresa, por dónde anduvieron y si pasó algo fuera de lo normal. La persona que coordina la flota la abre en su computadora y ve todo en un mapa que se actualiza solo.
+Aplicación web que muestra en un mapa dónde está cada vehículo de una flota, por dónde anduvo y avisa cuando algo sale de lo normal.
 
-**[Ver la demo en vivo](https://tracking.207-244-239-52.sslip.io)**. Toca **Ver la demo** y entras sin registro. Los vehículos son simulados y no se puede modificar nada.
-
-Para enviar la ubicación no hace falta comprar equipo. El teléfono del conductor puede servir como GPS. También se puede conectar un aparato GPS que envíe datos por internet.
+**[Abrir la demo](https://tracking.207-244-239-52.sslip.io)**: toca **Ver la demo** y entras sin cuenta. Los vehículos y los conductores son inventados.
 
 ![Mapa en vivo con la lista de vehículos](docs/capturas/en-vivo.jpg)
 
-## Qué puedes hacer
+> _English: a full-stack fleet tracking app. Phones or GPS units post positions to an HTTP API; a rules engine turns them into trips,
+> geofence events and alerts, and open screens update instantly over server-sent events. The demo runs on simulated vehicles._
 
-### Ver la flota en vivo
+## La idea
 
-El mapa muestra cada vehículo con su placa. Una flecha verde significa que va en marcha, un cuadro amarillo que está detenido y un círculo vacío que se perdió la señal. Puedes buscar por placa, nombre o conductor, y seguir a un vehículo mientras se mueve.
+El día de un vehículo se dibuja como una carretera de 00:00 a 24:00. Lo pavimentado es el tiempo que estuvo en marcha, los huecos son las paradas y las marcas rojas son alertas. De un vistazo se sabe quién trabajó, quién estuvo parado y dónde hubo un problema.
 
-### Repasar el recorrido de un día
+Para empezar no hace falta comprar equipo. El teléfono del conductor escanea un código QR y se convierte en el GPS del vehículo.
 
-Eliges un vehículo y una fecha, y la página dibuja por dónde pasó. La franja de abajo representa el día completo. Las partes oscuras son los ratos en que iba manejando y las marcas rojas son alertas. Puedes reproducir el viaje como si fuera un video. Si el vehículo pasó el límite de velocidad, ese tramo se pinta de rojo.
+## Qué hace
 
-![Recorrido de un camión durante el día](docs/capturas/recorridos.jpg)
+- **En vivo:** toda la flota moviéndose en el mapa, con búsqueda, filtro por estado y la opción de seguir a un vehículo.
+- **Recorridos:** el camino de cada día se reproduce como un video. Los tramos con exceso de velocidad salen en rojo.
+- **Geocercas:** zonas dibujadas en el mapa que avisan cuando un vehículo entra o sale.
+- **Alertas:** exceso de velocidad, pérdida de señal, batería baja y geocercas, con registro de quién atendió cada una.
+- **Reportes:** distancia, tiempo en marcha y velocidad máxima por vehículo, con descarga para Excel.
+- **Rastreador:** la página del conductor. Si se queda sin internet, guarda los puntos y los envía después.
 
-### Marcar zonas en el mapa
+| | |
+|---|---|
+| ![Recorrido de un camión](docs/capturas/recorridos.jpg) | ![Reporte del día de toda la flota](docs/capturas/reportes.jpg) |
+| ![Geocercas en el mapa](docs/capturas/geocercas.jpg) | ![Lista de alertas](docs/capturas/alertas.jpg) |
 
-Una geocerca es una zona que tú dibujas, por ejemplo el plantel o el aeropuerto. La página avisa cuando un vehículo entra o sale de ella. Puede aplicar a toda la flota o solo a los vehículos que elijas.
+<p>
+  <img src="docs/capturas/telefono-en-vivo.jpg" width="32%" alt="Mapa en vivo en el teléfono">
+  <img src="docs/capturas/telefono-recorridos.jpg" width="32%" alt="Un recorrido en el teléfono">
+  <img src="docs/capturas/telefono-reportes.jpg" width="32%" alt="Reporte del día en el teléfono">
+</p>
 
-![Zonas dibujadas en el mapa](docs/capturas/geocercas.jpg)
+## Cómo está hecho
 
-### Recibir alertas
+```mermaid
+flowchart LR
+  T[Teléfono<br>o GPS] --> A[API<br>de posiciones]
+  A --> M[Motor de reglas<br>viajes, geocercas, alertas]
+  M --> P[(PostgreSQL)]
+  P --> V[Aviso en vivo]
+  V --> W[Pantallas abiertas]
+  P --> W
+```
 
-Además de las zonas, hay avisos por exceso de velocidad, pérdida de señal y batería baja. Cada alerta se marca como atendida y queda guardado quién la atendió.
+| Parte | Con qué |
+|---|---|
+| Web y API | Next.js 16, React 19 y TypeScript en un solo proyecto |
+| Datos | PostgreSQL 18 con Prisma |
+| Tiempo real | `LISTEN/NOTIFY` de PostgreSQL y Server-Sent Events, sin Redis ni colas |
+| Mapa | MapLibre con datos de OpenStreetMap, sin llave de API |
+| Interfaz | Tailwind 4 con componentes propios |
+| Producción | Docker Compose y Caddy en un VPS |
 
-### Sacar reportes
+Algunas decisiones:
 
-Muestran la distancia, el tiempo en marcha, la velocidad máxima y las alertas de cada vehículo en las fechas que elijas. Se descargan en un archivo que abre en Excel.
+- **El motor no conoce la base de datos.** Recibe posiciones y devuelve viajes y alertas, así que cada regla se prueba sola.
+- **Los permisos se revisan en el servidor.** Ocultar un botón no es seguridad. Lo que un rol no puede ver ni siquiera se envía al navegador.
+- **Lo repetido no estorba.** Si un teléfono reenvía los mismos puntos, se ignoran. Si llegan tarde, completan el recorrido sin cambiar lo que se ve en vivo.
+- **Un GPS parado no genera avisos falsos.** El temblor de la señal al borde de una geocerca no cuenta como entrada ni salida.
+- **Cada parte con lo mínimo.** La app usa un usuario de base que no puede borrar tablas, y la base no tiene salida a internet.
 
-![Reporte de un día de toda la flota](docs/capturas/reportes.jpg)
+El detalle está en [docs/diseno.md](docs/diseno.md) (reglas y diseño) y [docs/plan.md](docs/plan.md) (partes del sistema y formato de la API).
 
-## Quién puede entrar
+## Correrlo en tu computadora
 
-Hay tres tipos de cuenta. El administrador puede hacer todo, incluso agregar vehículos, vincular teléfonos y crear usuarios. El operador puede ver la flota, atender alertas y dibujar zonas. La cuenta de solo lectura mira todo y no cambia nada, y es la que usan los visitantes de la demo.
-
-## Cómo funciona por dentro
-
-1. El teléfono o el GPS envía su ubicación cada pocos segundos.
-2. El servidor revisa que el dispositivo tenga permiso y guarda la posición en la base de datos.
-3. Un motor de reglas decide si empezó o terminó un viaje, si cruzó una zona o si va muy rápido.
-4. El resultado llega al instante a las pantallas abiertas, sin recargar la página.
-
-Si el teléfono se queda sin internet, guarda los puntos y los envía cuando vuelve la conexión.
-
-Está hecho con Next.js, React y TypeScript. Los datos se guardan en PostgreSQL y el mapa usa MapLibre con datos de OpenStreetMap.
-
-## Probarlo en tu computadora
-
-Los comandos son para PowerShell en Windows. Necesitas [Node.js](https://nodejs.org) 22.12 o más nuevo, [pnpm](https://pnpm.io) y [PostgreSQL](https://www.postgresql.org) 18.
-
-**1. Descarga el proyecto y entra a la carpeta.**
+Necesitas Node 22.12 o más nuevo, pnpm y PostgreSQL 18 instalado. El proyecto crea su propia base y no toca otras que tengas. En PowerShell:
 
 ```powershell
-git clone -b v2 https://github.com/angel050708/TRACKING-SITE.git
+git clone https://github.com/angel050708/TRACKING-SITE.git
 cd TRACKING-SITE
-```
-
-**2. Crea el archivo de configuración.** Es una copia del ejemplo que ya viene incluido.
-
-```powershell
 Copy-Item .env.example .env
-```
-
-**3. Instala las piezas que usa el proyecto.**
-
-```powershell
 pnpm install
-```
-
-**4. Enciende la base de datos.** El proyecto crea la suya propia y no toca otras que tengas.
-
-```powershell
 pnpm db:start
-```
-
-**5. Prepara las tablas y carga datos de prueba.** Los vehículos y conductores son inventados.
-
-```powershell
 pnpm db:migrate
 pnpm db:seed
-```
-
-**6. Enciende la página.**
-
-```powershell
 pnpm dev
 ```
 
-Abre <http://localhost:3320> en el navegador. Los correos y contraseñas de prueba están en el archivo [.env.example](.env.example).
-
-**7. Pon los vehículos a moverse.** Abre otra ventana de PowerShell en la misma carpeta y deja esto corriendo.
-
-```powershell
-pnpm sim
-```
-
-Sin este paso los vehículos aparecen sin señal después de 5 minutos, porque nadie está enviando ubicaciones.
-
-Cuando termines, apaga la base de datos con `pnpm db:stop`.
+Abre <http://localhost:3320>. Las cuentas de prueba están en [.env.example](.env.example). Para ver los vehículos moverse, deja `pnpm sim` corriendo en otra ventana.
 
 ## Usar un teléfono como GPS
 
-1. Entra como administrador, abre **Flota** y toca el estado del dispositivo del vehículo.
-2. Elige **Vincular teléfono**. Aparece un código QR que dura 15 minutos.
-3. Escanéalo con el teléfono del conductor y toca **Vincular teléfono**.
-4. Toca **Iniciar recorrido** y acepta el permiso de ubicación.
+En **Flota**, un administrador abre el vehículo y elige **Vincular teléfono**. El conductor escanea el código QR y toca **Iniciar recorrido**.
 
-La página debe quedar abierta con la pantalla encendida. Los navegadores solo comparten la ubicación en sitios seguros, así que para usar teléfonos reales hay que publicar la página con HTTPS.
+La página debe quedar abierta y con la pantalla encendida. Los navegadores solo comparten la ubicación en sitios con HTTPS.
 
-## Antes de publicarlo
+## Pruebas
 
-Cambia las contraseñas de prueba, porque están a la vista en este repositorio. Pon la dirección real del sitio en `APP_URL` y la base de datos en `DATABASE_URL`. No cargues los datos de prueba en el servidor real.
+144 unitarias y 59 con un PostgreSQL real, que incluyen envíos simultáneos, permisos y límites de intentos.
 
-El primer administrador se crea con `pnpm admin correo@ejemplo.com "Nombre"`. La contraseña aparece una sola vez en la pantalla. Si es una demo pública, pon `DEMO_MODE=1` y todos los que entren verán la flota completa, así que no conectes ahí vehículos reales.
+```powershell
+pnpm test
+pnpm test:integration
+```
 
-Para encenderlo en un servidor se usa `pnpm build` y después `pnpm start`. La carpeta `deploy` trae la publicación con Docker que usa la demo, con límites de memoria, base de datos sin salida a internet y respaldo diario.
+## Publicarlo
 
-## Para quien quiera ver más
+La carpeta `deploy` trae lo que usa la demo: Docker con límites de memoria, respaldo diario y regreso a la versión anterior si algo falla. El primer administrador se crea con `pnpm admin correo@ejemplo.com "Nombre"`.
 
-El [diseño](docs/diseno.md) explica las reglas y las decisiones. El [plan](docs/plan.md) muestra cómo se dividió el trabajo y el formato que debe enviar un GPS físico. Las pruebas automáticas se corren con `pnpm test`.
+Con `DEMO_MODE=1` cualquier visitante ve la flota completa, así que no conectes ahí vehículos reales. Las claves de `.env.example` son públicas y solo sirven para pruebas.
+
+## Sobre este repositorio
+
+Es un proyecto personal. La demo usa vehículos simulados que recorren calles reales de Tegucigalpa.
+
+Hecho por Angel Alfredo Solano Juarez.
