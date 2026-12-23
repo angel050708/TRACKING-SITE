@@ -6,11 +6,14 @@ import { requestIpKey } from "@/platform/request-ip";
 export const dynamic = "force-dynamic";
 
 const HEARTBEAT_MS = 25_000;
+const MAX_WAITING_MESSAGES = 300;
 
 export async function GET(request: Request): Promise<Response> {
   const tokenHash = await getSessionTokenHash();
-  if (!tokenHash || !(await getActor())) return new Response(null, { status: 401 });
-  const releaseSlot = takeStreamSlot(requestIpKey(request.headers));
+  const actor = await getActor();
+  if (!tokenHash || !actor) return new Response(null, { status: 401 });
+  const pool = actor.role === "VIEWER" ? "demo" : "staff";
+  const releaseSlot = takeStreamSlot(requestIpKey(request.headers), pool);
   if (!releaseSlot) return new Response(null, { status: 429 });
 
   const encoder = new TextEncoder();
@@ -22,7 +25,10 @@ export async function GET(request: Request): Promise<Response> {
       let unsubscribe = () => {};
       let heartbeat: ReturnType<typeof setInterval> | undefined;
       const write = (text: string) => {
-        if (!closed) controller.enqueue(encoder.encode(text));
+        if (closed) return;
+        controller.enqueue(encoder.encode(text));
+        // The client stopped reading: drop it instead of keeping its messages in memory.
+        if ((controller.desiredSize ?? 0) < -MAX_WAITING_MESSAGES) close();
       };
       close = () => {
         if (closed) return;
@@ -37,6 +43,7 @@ export async function GET(request: Request): Promise<Response> {
         }
       };
       request.signal.addEventListener("abort", close);
+      if (request.signal.aborted) return close(); // left before the listener existed
 
       try {
         const stop = await subscribe((event) => write(`data: ${JSON.stringify(event)}\n\n`));

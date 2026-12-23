@@ -23,7 +23,11 @@ export default async function FleetPage({
   const actor = await requirePermission("fleet:read");
   const view = (await searchParams).vista === "conductores" ? "conductores" : "vehiculos";
   const canEdit = can(actor.role, "fleet:write");
-  const drivers = await listDrivers();
+  const seesContacts = can(actor.role, "contacts:read");
+  // Left out on the server: hiding a phone number only on the screen would still send it.
+  const drivers = (await listDrivers()).map((driver) =>
+    seesContacts ? driver : { ...driver, phone: null },
+  );
 
   return (
     <Page title="Flota">

@@ -2,8 +2,10 @@ import type { ReportRange, ReportRow } from "./domain";
 
 /** A leading apostrophe stops spreadsheets from running a name such as "=HYPERLINK(...)" as a formula. */
 export function csvCell(value: string | number): string {
-  let text = String(value);
-  if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  const raw = String(value);
+  const formula = typeof value === "string" && /^\s*[=+\-@\t\r]/.test(raw);
+  // Some regions open the file splitting by ";", so separators inside a name would start a new cell.
+  const text = (formula ? "'" : "") + raw.replace(/[;\t\r\n]+/g, " ");
   return /[",;\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 

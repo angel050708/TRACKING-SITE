@@ -12,6 +12,7 @@ const WRITES: Permission[] = [
 describe("can", () => {
   it("lets a viewer look and nothing else", () => {
     expect(can("VIEWER", "fleet:read")).toBe(true);
+    expect(can("VIEWER", "contacts:read")).toBe(false);
     for (const permission of WRITES) expect(can("VIEWER", permission)).toBe(false);
   });
 

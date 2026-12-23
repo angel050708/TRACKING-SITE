@@ -11,3 +11,5 @@ docs
 tests
 deploy
 tools
+**/*.test.ts
+**/*.test.tsx
